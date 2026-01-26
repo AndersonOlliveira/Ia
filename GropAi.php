@@ -15,15 +15,13 @@ Env::load(__DIR__ . '/.env');
  */
 # 150 ou 500 
 // function resumirTexto($texto, $apiKey, $model = 'groq/compound', $maxTokens = 8192)
-function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16e-instruct', $maxTokens = 1024)
+function resumirTexto($texto, $apiKey, $model = 'groq/compound', $maxTokens = 1024)
 {
     ini_set('max_execution_time', 0);
     //Monta o payload em PHP []
     $payload = [
         'model' => $model,
         'stream' => false,
-        'response_format ' => ["type" => "json_object"],
-        'stop' => 'None',
         'messages' => [
             [
                 'role' => 'system',
@@ -31,14 +29,9 @@ function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16
             ],
             [
                 'role' => 'user',
-                
+                'content' => 'Gerar um texto resumido com estas informações que seja claro e objetivo: ' . $texto
+            ]
         ],
-        "type" => "image_url",
-                "image_url" => [
-                    "url" => "https://upload.wikimedia.org/wikipedia/commons/d/da/SF_From_Marin_Highlands3.jpg"
-                ],
-                // 'content' => 'Gerar um texto resumido com estas informações que seja claro e objetivo: ' . $texto
-            ],
         'temperature' => 1,
         'max_tokens' => $maxTokens,
     ];
@@ -47,7 +40,7 @@ function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16
     //Converte para JSON 
     $jsonPayload = json_encode($payload);
     if ($jsonPayload === false) {
-        // Falha na codificação JSON ()
+
         return false;
     }
 
@@ -66,10 +59,8 @@ function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16
     curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonPayload);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_VERBOSE, true);
-    // Se o seu servidor tem problemas de verificação de certificado, pode usar:
-    // curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false); 
 
-    // 4️⃣ Executa a chamada --------------------------------------------------------------
+    //  --------------------------------------------------------------
     $rawResponse = curl_exec($ch);
     $httpCode    = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlErrNo   = curl_errno($ch);
@@ -78,20 +69,13 @@ function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16
 
 
 
-
-    echo "<pre>";
-
-    print_r($rawResponse);
-
-
-    // 5️⃣ Tratamento de erros ------------------------------------------------------------
+    #------------------------------------------------------------
     if ($curlErrNo) {
-        // Erro na camada cURL (conexão, DNS, SSL, etc.)
+
         error_log('cURL error (' . $curlErrNo . '): ' . $curlError);
         return false;
     }
     if ($httpCode !== 200) {
-        // API retornou algo diferente de 200 OK
         error_log('API error (HTTP ' . $httpCode . '): ' . $rawResponse);
         return false;
     }
@@ -110,17 +94,11 @@ function resumirTexto($texto, $apiKey, $model = 'meta-llama/llama-4-scout-17b-16
 
     //JSON da resposta 
     $response = json_decode($rawResponse, true); /// associativo'
-
-
-
-
     if ($response === null) {
         error_log('JSON decode error: ' . json_last_error_msg());
         return false;
     }
 
-
-    //Extrai o texto resumido ---
     // if (isset($response['choices'][0]['message']['content'])) {
     //     // Remove quebras de linha extras e espaços no início/fim
     //     $resumo = trim($response['choices'][0]['message']['content']);
@@ -143,51 +121,34 @@ $textoOriginal = " com base nas informações contidas a seguir, faça um resumo
 $url = 'https://proscore.com.br/cns/json.chp?progestor_prc=24&rde=2620&rdelja=134387&ctr=417039&srvcns=1&tcnscod=262936&tlidersinistrocrmmed=10941&tpsqnom=&tlidersinistroufmed=';
 $ch = curl_init($url); // Inicia a sessão cURL
 
-// Configura as opções:
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true); // Retorna a resposta como string
-curl_setopt($ch, CURLOPT_HTTPHEADER, [ // Cabeçalhos (se necessário)
-    'Accept: application/json',
-    'Authorization: Bearer SEU_TOKEN_AQUI' // Exemplo de token
-]);
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+$response = curl_exec($ch);
 
-$response = curl_exec($ch); // Executa a requisição
-
-if (curl_errno($ch)) { // Verifica erros
+if (curl_errno($ch)) {
     echo 'Erro cURL: ' . curl_error($ch);
 } else {
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE); // Pega o código HTTP
-    if ($http_code == 200) { // Sucesso (OK)
-        // Trata a resposta (JSON neste exemplo)
-        $dados = json_decode($response, true); // Decodifica JSON para array associativo
-        // echo "<pre>";
+    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    if ($http_code == 200) {
 
-        // print_r($dados['registro']); // Mostra os dados
+        $dados = json_decode($response, true);
+
+        // print_r($dados['registro']); 
     } else {
         echo "Erro na API: Código HTTP " . $http_code . "\n";
         echo "Resposta: " . $response . "\n";
     }
 }
-curl_close($ch); // Fecha a sessão cURL
+curl_close($ch);
 
 $conteudo = '';
 foreach ($dados['registro'] as $i => $texto) {
-
-
     foreach ($texto as $k => $j) {
-        // echo "<pre>";
-
-        // print_r($k . ": " . $j);
         $conteudo .= $k . ": " . $j;
     }
 }
 
 
 $resumo = resumirTexto($conteudo, $apiKey);
-
-
-// echo "<pre>";
-
-// print_r($resumo);
 
 if ($resumo !== false) {
     echo " Resumo gerado:\n\n$resumo\n";
